@@ -4,9 +4,9 @@ import com.tracker.model.Activity;
 import com.tracker.util.FileHandler;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.VBox;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import java.time.LocalDate;
 
@@ -15,63 +15,76 @@ public class TrackerController extends VBox {
     private TextField durationField = new TextField();
     private DatePicker datePicker = new DatePicker(LocalDate.now());
     private TableView<Activity> table = new TableView<>();
+    private TextArea summaryArea = new TextArea();
     private ObservableList<Activity> data = FXCollections.observableArrayList();
 
     public TrackerController() {
-        setSpacing(15);
-        setStyle("-fx-padding: 20;");
+        setSpacing(20);
+        getStyleClass().add("main-container");
 
-        // Input Fields 
-        nameField.setPromptText("Activity Name (e.g. Studying)");
-        durationField.setPromptText("Duration (minutes)");
+        Label title = new Label("PERSONAL ACTIVITY TRACKER");
+        title.getStyleClass().add("header-label");
+
+        // Input Layout
+        nameField.setPromptText("Activity (e.g., Reading)");
+        durationField.setPromptText("Mins");
+        durationField.setPrefWidth(80);
         
-        // Table Columns 
-        TableColumn<Activity, String> nameCol = new TableColumn<>("Activity");
+        Button addButton = new Button("ADD");
+        addButton.setOnAction(e -> addActivity());
+
+        HBox inputBar = new HBox(15, nameField, durationField, datePicker, addButton);
+        inputBar.setAlignment(Pos.CENTER);
+
+        // Table Configuration 
+        TableColumn<Activity, String> nameCol = new TableColumn<>("ACTIVITY");
         nameCol.setCellValueFactory(new PropertyValueFactory<>("name"));
+        nameCol.setPrefWidth(250);
         
-        TableColumn<Activity, Integer> durCol = new TableColumn<>("Duration");
+        TableColumn<Activity, Integer> durCol = new TableColumn<>("DURATION (MIN)");
         durCol.setCellValueFactory(new PropertyValueFactory<>("duration"));
 
-        TableColumn<Activity, LocalDate> dateCol = new TableColumn<>("Date");
+        TableColumn<Activity, LocalDate> dateCol = new TableColumn<>("DATE");
         dateCol.setCellValueFactory(new PropertyValueFactory<>("date"));
 
         table.getColumns().addAll(nameCol, durCol, dateCol);
         table.setItems(data);
 
-        // Buttons 
-        Button addButton = new Button("Add Activity");
-        addButton.setOnAction(e -> addActivity());
+        // Action Buttons 
+        Button saveButton = new Button("SAVE TO FILE");
+        saveButton.setOnAction(e -> {
+            data.forEach(FileHandler::saveActivity);
+            summaryArea.setText("Data successfully appended to file.");
+        });
 
-        Button saveButton = new Button("Save to File");
-        saveButton.setOnAction(e -> saveToFile());
+        Button loadButton = new Button("LOAD ALL");
+        loadButton.setOnAction(e -> data.setAll(FileHandler.loadActivities()));
 
-        Button loadButton = new Button("Load Data");
-        loadButton.setOnAction(e -> loadFromFile());
+        Button analyzeButton = new Button("ANALYZE");
+        analyzeButton.setOnAction(e -> summaryArea.setText(FileHandler.getAnalytics(data)));
 
-        HBox controls = new HBox(10, nameField, durationField, datePicker, addButton);
-        HBox actions = new HBox(10, saveButton, loadButton);
-        
-        getChildren().addAll(new Label("Personal Activity Tracker"), controls, table, actions);
+        HBox actionBar = new HBox(20, loadButton, saveButton, analyzeButton);
+        actionBar.setAlignment(Pos.CENTER);
+
+        // Analytics Display
+        summaryArea.setPromptText("Analytics will appear here...");
+        summaryArea.setEditable(false);
+        summaryArea.setPrefHeight(150);
+
+        getChildren().addAll(title, inputBar, table, actionBar, summaryArea);
     }
 
     private void addActivity() {
         try {
-            String name = nameField.getText();
-            int duration = Integer.parseInt(durationField.getText());
-            LocalDate date = datePicker.getValue();
-            data.add(new Activity(name, duration, date));
-            nameField.clear();
-            durationField.clear();
-        } catch (NumberFormatException e) {
-            System.out.println("Invalid duration!");
+            if (!nameField.getText().isEmpty()) {
+                data.add(new Activity(nameField.getText(), 
+                         Integer.parseInt(durationField.getText()), 
+                         datePicker.getValue()));
+                nameField.clear();
+                durationField.clear();
+            }
+        } catch (Exception e) {
+            summaryArea.setText("Error: Please enter a valid duration.");
         }
-    }
-
-    private void saveToFile() {
-        data.forEach(FileHandler::saveActivity); // [cite: 6, 7]
-    }
-
-    private void loadFromFile() {
-        data.setAll(FileHandler.loadActivities()); // 
     }
 }

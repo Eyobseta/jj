@@ -3,14 +3,14 @@ package com.tracker.util;
 import com.tracker.model.Activity;
 import java.io.*;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class FileHandler {
     private static final String FILE_PATH = "data/activities.txt";
 
     public static void saveActivity(Activity activity) {
-        // 'true' allows appending instead of overwriting 
+        // Appends new records instead of overwriting 
         try (PrintWriter writer = new PrintWriter(new FileWriter(FILE_PATH, true))) {
             writer.println(activity.toString());
         } catch (IOException e) {
@@ -18,36 +18,43 @@ public class FileHandler {
         }
     }
 
-    public static String getMostFrequent(List<Activity> activities) {
-    if (activities.isEmpty()) return "None";
-    return activities.stream()
-        .collect(java.util.stream.Collectors.groupingBy(Activity::getName, java.util.stream.Collectors.counting()))
-        .entrySet().stream().max(java.util.Map.Entry.comparingByValue())
-        .map(java.util.Map.Entry::getKey).orElse("None");
-}
+    public static String getAnalytics(List<Activity> activities) {
+        if (activities.isEmpty()) return "No data recorded yet.";
 
-public static int getTotalTime(List<Activity> activities, String name) {
-    return activities.stream()
-        .filter(a -> a.getName().equalsIgnoreCase(name))
-        .mapToInt(Activity::getDuration)
-        .sum();
-}
+        // Total time spent on each activity 
+        Map<String, Integer> timeMap = activities.stream()
+            .collect(Collectors.groupingBy(Activity::getName, Collectors.summingInt(Activity::getDuration)));
+
+        StringBuilder summary = new StringBuilder("--- Activity Analytics ---\n");
+        timeMap.forEach((name, time) -> summary.append(String.format("• %s: %d mins\n", name, time)));
+
+        // Most frequent activity [cite: 10]
+        String mostFreq = activities.stream()
+            .collect(Collectors.groupingBy(Activity::getName, Collectors.counting()))
+            .entrySet().stream().max(Map.Entry.comparingByValue())
+            .map(Map.Entry::getKey).orElse("N/A");
+
+        summary.append("\nMost Frequent: ").append(mostFreq);
+        return summary.toString();
+    }
+
     public static List<Activity> loadActivities() {
         List<Activity> activities = new ArrayList<>();
         File file = new File(FILE_PATH);
-        
-        if (!file.exists()) return activities; // Graceful handling 
+        // Handle missing files gracefully 
+        if (!file.exists()) return activities; 
 
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split(",");
-                activities.add(new Activity(parts[0], Integer.parseInt(parts[1]), LocalDate.parse(parts[2])));
+                if (parts.length == 3) {
+                    activities.add(new Activity(parts[0], Integer.parseInt(parts[1]), LocalDate.parse(parts[2])));
+                }
             }
         } catch (Exception e) {
-            System.err.println("Corrupted file or error: " + e.getMessage());
+            System.err.println("File error: " + e.getMessage());
         }
         return activities;
     }
 }
-
