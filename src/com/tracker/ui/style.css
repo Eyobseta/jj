@@ -1,0 +1,21 @@
+.root {
+    -fx-background-color: #000000; /* Pure black background */
+}
+
+.button {
+    -fx-background-color: #06b6d4; /* Cyan accent */
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 5;
+}
+
+.table-view {
+    -fx-base: #1a1a1a;
+    -fx-control-inner-background: #000000;
+    -fx-background-color: #06b6d4;
+    -fx-table-cell-border-color: #333;
+}
+
+.label {
+    -fx-text-fill: #06b6d4;
+}
