@@ -18,6 +18,20 @@ public class FileHandler {
         }
     }
 
+    public static String getMostFrequent(List<Activity> activities) {
+    if (activities.isEmpty()) return "None";
+    return activities.stream()
+        .collect(java.util.stream.Collectors.groupingBy(Activity::getName, java.util.stream.Collectors.counting()))
+        .entrySet().stream().max(java.util.Map.Entry.comparingByValue())
+        .map(java.util.Map.Entry::getKey).orElse("None");
+}
+
+public static int getTotalTime(List<Activity> activities, String name) {
+    return activities.stream()
+        .filter(a -> a.getName().equalsIgnoreCase(name))
+        .mapToInt(Activity::getDuration)
+        .sum();
+}
     public static List<Activity> loadActivities() {
         List<Activity> activities = new ArrayList<>();
         File file = new File(FILE_PATH);
@@ -36,3 +50,4 @@ public class FileHandler {
         return activities;
     }
 }
+
